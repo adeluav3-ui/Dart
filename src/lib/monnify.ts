@@ -63,32 +63,54 @@ export interface TransferResult {
   reference: string
 }
 
+/**
+ * FAILED means Monnify definitely did not send the money. Anything uncertain
+ * (timeout, 5xx, unreadable reply) is PENDING, so the caller must not retry it.
+ */
 export async function singleTransfer(params: TransferParams): Promise<TransferResult> {
-  const token = await getToken()
-  const res = await fetch(`${BASE_URL}/api/v2/disbursements/single`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      amount:                    params.amountKobo / 100,
-      reference:                 params.reference,
-      narration:                 params.narration,
-      destinationBankCode:       params.destinationBankCode,
-      destinationAccountNumber:  params.destinationAccountNumber,
-      currency:                  'NGN',
-      sourceAccountNumber:       SOURCE_ACCT,
-      contractCode:              CONTRACT,
-    }),
-  })
-  const json = await res.json()
-  if (!json.requestSuccessful) {
-    return { status: 'FAILED', reference: params.reference }
+  const { reference } = params
+  let token: string
+  try {
+    token = await getToken()
+  } catch (err) {
+    console.error('Monnify auth failed before transfer:', err)
+    return { status: 'FAILED', reference }
   }
+
+  let res: Response
+  let json: { requestSuccessful?: boolean; responseBody?: { status?: string } }
+  try {
+    res = await fetch(`${BASE_URL}/api/v2/disbursements/single`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        amount:                    params.amountKobo / 100,
+        reference,
+        narration:                 params.narration,
+        destinationBankCode:       params.destinationBankCode,
+        destinationAccountNumber:  params.destinationAccountNumber,
+        currency:                  'NGN',
+        sourceAccountNumber:       SOURCE_ACCT,
+        contractCode:              CONTRACT,
+      }),
+    })
+    json = await res.json()
+  } catch (err) {
+    console.error('Monnify transfer outcome unknown:', reference, err)
+    return { status: 'PENDING', reference }
+  }
+
+  if (res.status >= 500) {
+    console.error('Monnify transfer outcome unknown:', reference, res.status)
+    return { status: 'PENDING', reference }
+  }
+  if (!json.requestSuccessful) return { status: 'FAILED', reference }
   const status = json.responseBody?.status ?? 'PENDING'
   return {
     status: status === 'SUCCESS' ? 'SUCCESS' : status === 'FAILED' ? 'FAILED' : 'PENDING',
-    reference: params.reference,
+    reference,
   }
 }

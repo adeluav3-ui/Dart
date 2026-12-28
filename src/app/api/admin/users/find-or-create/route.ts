@@ -18,16 +18,21 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient()
 
+  // roles[] is the source of truth; a trigger keeps the role column in step
+  async function addRole(userId: string) {
+    if (role !== 'vendor' && role !== 'rider') return
+    const { data: target } = await admin.from('profiles').select('roles').eq('id', userId).single()
+    const roles = Array.from(new Set([...((target?.roles as string[] | null) ?? ['customer']), role]))
+    await admin.from('profiles').update({ roles }).eq('id', userId)
+  }
+
   // Try to find existing user by email in auth
-  const { data: userList } = await admin.auth.admin.listUsers()
+  const { data: userList } = await admin.auth.admin.listUsers({ perPage: 1000 })
   const existing = userList.users.find(u => u.email === email.toLowerCase())
 
   if (existing) {
     // Update role in profiles
-    await admin.from('profiles').upsert({
-      id: existing.id,
-      role,
-    }).eq('id', existing.id)
+    await addRole(existing.id)
     return NextResponse.json({ userId: existing.id })
   }
 
@@ -42,5 +47,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error?.message ?? 'Failed to create user' }, { status: 500 })
   }
 
+  await addRole(newUser.user.id)
   return NextResponse.json({ userId: newUser.user.id })
 }

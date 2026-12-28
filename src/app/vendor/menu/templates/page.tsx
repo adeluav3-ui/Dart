@@ -6,15 +6,15 @@ export default async function TemplatesPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: vendor } = await supabase
+  // Admin client: bank columns are hidden from user clients. Scoped by owner_id.
+  const admin = createAdminClient()
+  const { data: vendor } = await admin
     .from('vendors')
     .select('*')
     .eq('owner_id', user!.id)
     .single()
 
   if (!vendor) return <p className="p-6 text-ink-2">No vendor account found.</p>
-
-  const admin = createAdminClient()
 
   const [{ data: templates }, { data: categories }] = await Promise.all([
     admin

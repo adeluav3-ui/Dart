@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { OrdersClient } from './OrdersClient'
 import Link from 'next/link'
 import type { Order, OrderItem, Review } from '@/types/database'
@@ -44,14 +45,16 @@ export default async function OrdersPage() {
     )
   }
 
+  // Admin client, scoped to the customer: only they may see the delivery PIN
+  const admin = createAdminClient()
   const [{ data: activeOrders }, { data: pastOrders }] = await Promise.all([
-    supabase
+    admin
       .from('orders')
       .select('*, vendors(name, cover_photo_url, slug), order_items(id, name_snapshot, qty), reviews(id, rating)')
       .eq('customer_id', user.id)
       .not('status', 'in', '(delivered,cancelled,expired)')
       .order('created_at', { ascending: false }),
-    supabase
+    admin
       .from('orders')
       .select('*, vendors(name, cover_photo_url, slug), order_items(id, name_snapshot, qty), reviews(id, rating)')
       .eq('customer_id', user.id)

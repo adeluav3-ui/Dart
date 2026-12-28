@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { PUBLIC_VENDOR_COLUMNS } from '@/lib/vendorColumns'
 import { notFound } from 'next/navigation'
 import { VendorPageClient } from './VendorPageClient'
 import type { Vendor, MenuCategory, MenuItem, OptionGroup, Option } from '@/types/database'
@@ -11,7 +12,7 @@ export default async function VendorPage({ params }: { params: { slug: string } 
   const { data: raw } = await supabase
     .from('vendors')
     .select(`
-      *,
+      ${PUBLIC_VENDOR_COLUMNS},
       menu_categories(id, name, vendor_id, sort_order),
       menu_items(
         *,

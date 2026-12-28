@@ -16,10 +16,10 @@ export async function DELETE(
   const admin = createAdminClient()
 
   // Deactivate rider row and revert profile role to customer
-  await Promise.all([
-    admin.from('riders').update({ is_active: false }).eq('id', params.riderId),
-    admin.from('profiles').update({ role: 'customer' }).eq('id', params.riderId),
-  ])
+  await admin.from('riders').update({ is_active: false, is_available: false }).eq('id', params.riderId)
+  const { data: target } = await admin.from('profiles').select('roles').eq('id', params.riderId).single()
+  const roles = ((target?.roles as string[] | null) ?? ['customer']).filter(r => r !== 'rider')
+  await admin.from('profiles').update({ roles: roles.length ? roles : ['customer'] }).eq('id', params.riderId)
 
   return NextResponse.json({ ok: true })
 }

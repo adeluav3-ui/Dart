@@ -2,7 +2,7 @@ import { Resend } from 'resend'
 import { formatMoney, formatTime } from '@/lib/format'
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
-const FROM = 'GoCart <orders@gocart.app>'
+const FROM = process.env.EMAIL_FROM ?? 'GoCart <orders@gocartng.com>'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 

@@ -18,6 +18,9 @@ export async function POST(req: NextRequest) {
     .from('ledger_entries')
     .update({ settled_at: new Date().toISOString() })
     .in('id', ids)
+    .eq('kind', 'earning')
+    .is('settled_at', null)
+    .is('payout_ref', null) // a Monnify transfer is already in progress
 
   return NextResponse.redirect(new URL('/admin/money', req.url))
 }

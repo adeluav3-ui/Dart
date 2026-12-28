@@ -7,7 +7,7 @@ function toSlug(name: string) {
 }
 
 export async function GET() {
-  const BASE = 'https://gocart.app'
+  const BASE = 'https://www.gocartng.com'
 
   let areaLines = ''
   try {

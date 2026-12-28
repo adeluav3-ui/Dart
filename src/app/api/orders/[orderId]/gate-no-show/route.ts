@@ -16,7 +16,7 @@ export async function POST(
 
   const { data: order } = await admin
     .from('orders')
-    .select('id, rider_id, status, is_gate_pickup, gate_arrived_at, gate_no_show')
+    .select('id, code, rider_id, status, is_gate_pickup, gate_arrived_at, gate_no_show')
     .eq('id', params.orderId)
     .single()
 
@@ -51,7 +51,23 @@ export async function POST(
     note: 'Customer did not show at gate — awaiting admin decision',
   })
 
-  // TODO: email admin: order.id did not collect at gate — decide on refund
+  await admin.rpc('enqueue_notification', {
+    p_event: 'admin_no_show',
+    p_order_id: order.id,
+    p_recipient_role: 'admin',
+    p_channel: 'email',
+    p_title: `No-show — order ${order.code}`,
+    p_body: `Customer did not collect order ${order.code} at the gate.`,
+    p_email_subject: `No-show: order ${order.code}`,
+    p_email_template: 'admin_alert',
+    p_payload: {
+      title: `No-show — order ${order.code}`,
+      message: `Customer did not collect order ${order.code} after the rider waited ${WAIT_MINUTES} minutes at the gate.`,
+      url: `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://www.gocartng.com'}/admin/orders/${order.id}`,
+      action_label: 'View order',
+    },
+    p_dedupe_key: `admin_no_show:${order.id}`,
+  })
 
   return NextResponse.json({ ok: true })
 }

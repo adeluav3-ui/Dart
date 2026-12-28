@@ -10,12 +10,12 @@ export const metadata: Metadata = {
   title: 'GoCart — Food, Grocery & Pharmacy Delivery in Sagamu',
   description:
     'Order food from restaurants, groceries from supermarkets, and medicines from pharmacies. Fast delivery anywhere in Sagamu, Ogun State. Near OOUTH? We deliver.',
-  alternates: { canonical: 'https://gocart.app' },
+  alternates: { canonical: 'https://www.gocartng.com' },
   openGraph: {
     title: 'GoCart — Fast Delivery in Sagamu',
     description:
       'Restaurants, supermarkets and pharmacies — delivered to your door in Sagamu, Ogun State.',
-    url: 'https://gocart.app',
+    url: 'https://www.gocartng.com',
     siteName: 'GoCart',
     type: 'website',
     locale: 'en_NG',
@@ -131,26 +131,26 @@ export default async function LandingPage() {
     '@graph': [
       {
         '@type': 'Organization',
-        '@id': 'https://gocart.app/#org',
+        '@id': 'https://www.gocartng.com/#org',
         name: 'GoCart',
-        url: 'https://gocart.app',
-        logo: 'https://gocart.app/brand/gocart-logo.svg',
+        url: 'https://www.gocartng.com',
+        logo: 'https://www.gocartng.com/brand/gocart-logo.svg',
         contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', availableLanguage: 'en' },
       },
       {
         '@type': 'WebSite',
-        '@id': 'https://gocart.app/#website',
-        url: 'https://gocart.app',
+        '@id': 'https://www.gocartng.com/#website',
+        url: 'https://www.gocartng.com',
         name: 'GoCart',
-        publisher: { '@id': 'https://gocart.app/#org' },
+        publisher: { '@id': 'https://www.gocartng.com/#org' },
       },
       {
         '@type': 'LocalBusiness',
-        '@id': 'https://gocart.app/#local',
+        '@id': 'https://www.gocartng.com/#local',
         name: 'GoCart',
         description: 'Food, grocery and pharmacy delivery in Sagamu, Ogun State, Nigeria.',
-        url: 'https://gocart.app',
-        image: 'https://gocart.app/brand/gocart-logo.svg',
+        url: 'https://www.gocartng.com',
+        image: 'https://www.gocartng.com/brand/gocart-logo.svg',
         priceRange: '₦',
         address: {
           '@type': 'PostalAddress',
@@ -166,9 +166,9 @@ export default async function LandingPage() {
       },
       {
         '@type': 'Service',
-        '@id': 'https://gocart.app/#service',
+        '@id': 'https://www.gocartng.com/#service',
         name: 'GoCart Delivery',
-        provider: { '@id': 'https://gocart.app/#org' },
+        provider: { '@id': 'https://www.gocartng.com/#org' },
         serviceType: 'Local Delivery',
         areaServed: { '@type': 'City', name: 'Sagamu' },
         description: 'On-demand delivery of food, groceries and pharmacy items in Sagamu, Ogun State.',

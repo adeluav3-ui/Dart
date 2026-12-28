@@ -4,7 +4,7 @@ GoCart is a local delivery app for Sagamu, Ogun State, Nigeria: customers order 
 
 ## Read first
 
-- `docs/build-spec.md` — the full spec: data model, order state machine, money flow, screens, build order. **The spec wins** over anything else in this repo.
+- `docs/build-spec.md` — the original spec (Oct 2026): order state machine, money flow, screens. Where it disagrees with "What changed since the spec" below, this file wins.
 - `docs/design/*.dc.html` — the approved screen designs, as HTML markup with inline styles. Read them for layout, spacing, colours and copy. They use a custom runtime (`support.js`, `<x-dc>`, `{{holes}}`), so do not run them or copy that runtime — rebuild each screen as React + Tailwind.
 - `public/brand/gocart-logo.svg`, `public/brand/gocart-symbol.svg` — the logo and symbol. Use the `<Logo>` component at `src/components/ui/Logo.tsx` for all logo usage.
 
@@ -24,10 +24,26 @@ The home design shows restaurants only. Per the spec, add store type tabs (Food,
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind, built as an installable PWA
-- Supabase: Postgres + RLS, phone OTP auth, Realtime, Storage, Edge Functions, pg_cron
+- Supabase: Postgres + RLS, email / Google auth, Realtime, Storage, pg_cron
 - Monnify for payments, payouts and refunds
-- Termii (or similar) for SMS
+- Resend for email, web push for alerts
 - Routes by role: `/` customer, `/vendor`, `/rider`, `/admin`
+
+## What changed since the spec
+
+- **Login** is email code or Google, not phone OTP. Phone numbers are collected in the profile.
+- **Alerts** are email (Resend) and web push. There is no SMS.
+- **Delivery price** is by road distance (`src/lib/pricing/delivery.ts`, settings in `delivery_pricing_settings`), not by zone. Customers drop a map pin inside a covered area.
+- **Money code** runs in Next.js API routes with the service-role client plus Postgres functions, not edge functions.
+- **Payouts** go out through Monnify when a vendor or rider taps withdraw.
+
+## Database access
+
+- Migrations in `supabase/migrations` are applied by hand; production has no migration history table.
+- `transition_order`, `confirm_payment`, `reserve_order_wallet`, `claim_payout`, `write_delivery_ledger` and `enqueue_notification` are **server-only**. A new `SECURITY DEFINER` function must revoke execute from `anon` and `authenticated`.
+- Browser roles can't change roles, commission, verification or item prices (guard triggers, 054).
+- `orders.delivery_pin` and the `payout_*` columns on `vendors` and `riders` are hidden from browser roles (055). With a user's own client, use `ORDER_COLUMNS_NO_PIN` / `PUBLIC_VENDOR_COLUMNS`, never `select('*')`. A **new column** on those three tables needs `GRANT SELECT (col) ... TO anon, authenticated`.
+- Tests: `npm test`, and `supabase/tests/run.sh "-h localhost -U postgres"` for the database (needs a local Postgres).
 
 ## Brand tokens
 
@@ -65,14 +81,14 @@ Logo: use the `<Logo>` component. variant `full` on white/light, `white` on bran
 4. **RLS on every table.** Vendors see only their orders; riders only orders assigned to them; customers only their own.
 5. **Snapshot at order time.** Item names, prices, options and the address are copied into the order.
 6. **Delivery requires the customer's 4-digit PIN.**
-7. **No hard-coded fees.** Delivery fee and rider pay live in `zones`; service fee and commission in config / `vendors`. The amounts are not decided yet.
+7. **No hard-coded fees.** Delivery pricing lives in `delivery_pricing_settings`, the service fee in `app_settings`, commission on `vendors` (5% by default).
 8. **No prescription medicines.** Pharmacies sell over-the-counter products only in v1.
 
 ## Conventions
 
 - Money is stored as integer kobo; display as `₦3,500` with `Intl.NumberFormat('en-NG')`, no decimals.
 - Times shown in Africa/Lagos.
-- Addresses = zone + required landmark + optional details. No maps or GPS.
+- Addresses = map pin + required landmark + optional details.
 - Phone numbers are Nigerian (`+234`); accept `080…` input and normalise.
 - Images: WebP, ~100 KB, lazy loaded. Assume a slow 3G connection.
 - Ratings are hidden until a vendor has 5 reviews; show a "New" badge instead.

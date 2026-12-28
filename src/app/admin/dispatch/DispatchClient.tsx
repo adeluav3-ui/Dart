@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
 import { formatMoney } from '@/lib/format'
 import type { Order, OrderItem } from '@/types/database'
 
@@ -26,13 +25,22 @@ export function DispatchClient({ initialOrders, riders }: Props) {
   const [orders, setOrders] = useState(initialOrders)
   const [assigning, setAssigning] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState<string | null>(null)
-  const supabase = createClient()
 
   async function assign(orderId: string) {
     const riderId = assigning[orderId]
     if (!riderId) return
     setSaving(orderId)
-    await supabase.from('orders').update({ rider_id: riderId }).eq('id', orderId)
+    const res = await fetch(`/api/orders/${orderId}/assign-rider`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ riderId }),
+    })
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}))
+      alert(json.error ?? 'Could not assign this rider.')
+      setSaving(null)
+      return
+    }
     setOrders(prev => prev.map(o => o.id === orderId ? { ...o, rider_id: riderId } : o))
     setSaving(null)
   }

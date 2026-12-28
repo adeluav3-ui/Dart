@@ -3,16 +3,23 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function POST(
-  req: NextRequest,
+  _req: NextRequest,
   { params }: { params: { orderId: string } }
 ) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
 
-  const { vendorName, orderCode } = await req.json()
-
   const admin = createAdminClient()
+  const { data: order } = await admin
+    .from('orders').select('code, vendors(name, owner_id)').eq('id', params.orderId).single()
+  const vendor = (Array.isArray(order?.vendors) ? order?.vendors[0] : order?.vendors) as
+    { name: string; owner_id: string | null } | null | undefined
+  if (!order || !vendor) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+  if (vendor.owner_id !== user.id) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const vendorName = vendor.name
+  const orderCode = order.code
+
   await admin.rpc('enqueue_notification', {
     p_event: 'admin_no_rider',
     p_order_id: params.orderId,

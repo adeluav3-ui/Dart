@@ -15,7 +15,8 @@ export async function POST(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 })
 
-  // Load order — must belong to this customer and be pending payment
+  // Load order — must belong to this customer. Expired orders are checked too:
+  // a payment that landed late is credited to the wallet.
   const { data: order } = await admin
     .from('orders')
     .select('id, status, customer_id')
@@ -24,9 +25,9 @@ export async function POST(
     .single()
 
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-  if (order.status !== 'pending_payment') {
+  if (order.status !== 'pending_payment' && order.status !== 'expired') {
     // Already past payment — nothing to do
-    return NextResponse.json({ paid: order.status !== 'pending_payment' })
+    return NextResponse.json({ paid: order.status !== 'cancelled' })
   }
 
   // Find the pending payment row for this order
@@ -43,19 +44,7 @@ export async function POST(
     return NextResponse.json({ paid: false, reason: 'no_payment_row' })
   }
 
-  if (payment.status === 'paid') {
-    // Payment row is paid but order wasn't transitioned — fix it now
-    const { error: recoverErr } = await admin.rpc('transition_order', {
-      p_order_id: orderId,
-      p_to_status: 'paid',
-      p_note: 'Payment already confirmed — recovery via verify-payment',
-    })
-    if (recoverErr) {
-      console.error('[verify-payment] recovery transition_order failed:', recoverErr.message, { orderId })
-      return NextResponse.json({ paid: false, reason: 'transition_failed' })
-    }
-    return NextResponse.json({ paid: true })
-  }
+  if (payment.status === 'refunded') return NextResponse.json({ paid: false, reason: 'credited' })
 
   // Query Monnify for the actual transaction status
   const apiKey = process.env.MONNIFY_API_KEY!
@@ -89,27 +78,19 @@ export async function POST(
     return NextResponse.json({ paid: false, reason: 'not_paid_in_monnify' })
   }
 
-  const paidKobo = Math.round((txn.amountPaid ?? 0) * 100)
-  if (paidKobo < payment.amount) {
-    return NextResponse.json({ paid: false, reason: 'underpayment' })
-  }
-
-  // Monnify confirms paid — mark payment and transition order
-  await admin.from('payments').update({
-    status: 'paid',
-    raw_webhook: txn,
-  }).eq('reference', payment.reference)
-
-  const { error: transitionErr } = await admin.rpc('transition_order', {
-    p_order_id: orderId,
-    p_to_status: 'paid',
-    p_note: `Monnify confirmed via verify-payment: ${txn.transactionReference}`,
+  // Same atomic path as the webhook, so it doesn't matter which arrives first
+  const { data: result, error } = await admin.rpc('confirm_payment', {
+    p_reference: payment.reference,
+    p_paid_kobo: Math.round(Number(txn.amountPaid ?? 0) * 100),
+    p_raw: txn,
+    p_transaction: txn.transactionReference,
   })
 
-  if (transitionErr) {
-    console.error('[verify-payment] transition_order failed:', transitionErr.message)
+  if (error) {
+    console.error('[verify-payment] confirm_payment failed:', error.message)
     return NextResponse.json({ paid: false, reason: 'transition_failed' })
   }
 
-  return NextResponse.json({ paid: true })
+  const paid = result === 'paid' || (result === 'already' && order.status === 'pending_payment')
+  return NextResponse.json(paid ? { paid } : { paid, reason: result })
 }

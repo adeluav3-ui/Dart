@@ -25,7 +25,9 @@ export async function POST(
     .single()
 
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-  if (order.status !== 'accepted') return NextResponse.json({ error: 'Order not in accepted state' }, { status: 400 })
+  if (!['accepted', 'ready'].includes(order.status)) {
+    return NextResponse.json({ error: 'A rider can only be assigned before pickup' }, { status: 400 })
+  }
 
   const { data: profile } = await supabase.from('profiles').select('roles').eq('id', user.id).single()
   const vendorRow = (Array.isArray(order.vendors) ? order.vendors[0] : order.vendors) as {
@@ -38,12 +40,14 @@ export async function POST(
   // Verify rider is available and get their location
   const { data: rider } = await admin
     .from('riders')
-    .select('id, is_available, lat, lng, location_updated_at')
+    .select('id, is_active, is_available, lat, lng, location_updated_at')
     .eq('id', riderId)
     .single()
 
   if (!rider) return NextResponse.json({ error: 'Rider not found' }, { status: 404 })
-  if (!rider.is_available) return NextResponse.json({ error: 'Rider is not available' }, { status: 400 })
+  if (!rider.is_active) return NextResponse.json({ error: 'Rider account is not active' }, { status: 400 })
+  // Admins can phone a rider who hasn't marked themselves available
+  if (!rider.is_available && !isAdmin) return NextResponse.json({ error: 'Rider is not available' }, { status: 400 })
 
   // Compute pickup distance from vendor's area
   let vendorLat: number | null = null
@@ -69,18 +73,19 @@ export async function POST(
   }
 
   // Assign rider with distance snapshot
-  await admin.from('orders').update({
+  const { error: assignErr } = await admin.from('orders').update({
     rider_id: riderId,
     pickup_lat: pickupLat,
     pickup_lng: pickupLng,
     pickup_distance_m: pickupDistanceM,
     rider_assigned_at: new Date().toISOString(),
-  }).eq('id', order.id)
+  }).eq('id', order.id).in('status', ['accepted', 'ready'])
+  if (assignErr) return NextResponse.json({ error: assignErr.message }, { status: 500 })
 
   await admin.from('order_events').insert({
     order_id: order.id,
-    from_status: 'accepted',
-    to_status: 'accepted',
+    from_status: order.status,
+    to_status: order.status,
     actor_id: user.id,
     note: `Rider assigned${pickupDistanceM != null ? ` — ${pickupDistanceM} m from vendor` : ''}`,
   })

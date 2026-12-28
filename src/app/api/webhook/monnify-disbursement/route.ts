@@ -1,22 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createHmac } from 'crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { isValidMonnifySignature } from '@/lib/monnifySignature'
 
 export async function POST(req: NextRequest) {
   try {
     const raw = await req.text()
-    const body = JSON.parse(raw)
 
     // Verify signature — same scheme as payment webhook
-    const signature = req.headers.get('monnify-signature') ?? ''
-    const secretKey = process.env.MONNIFY_SECRET_KEY!
-    const computed = createHmac('sha512', secretKey).update(raw).digest('hex')
-
-    if (computed !== signature) {
+    if (!isValidMonnifySignature(raw, req.headers.get('monnify-signature'))) {
       console.error('Monnify disbursement webhook: invalid signature')
       return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
     }
 
+    const body = JSON.parse(raw)
     const { eventType, eventData } = body as {
       eventType: string
       eventData: {
@@ -108,6 +104,12 @@ export async function POST(req: NextRequest) {
       }).then(() => null, () => null)
 
     } else {
+      // A failure notice for money already settled needs a person, not a retry
+      if (entries.some((e: { settled_at: string | null }) => e.settled_at)) {
+        console.error('Disbursement failed after settlement:', reference)
+        return NextResponse.json({ received: true })
+      }
+
       // FAILED_DISBURSEMENT — clear payout_ref so entries are eligible for next withdrawal
       await admin
         .from('ledger_entries')

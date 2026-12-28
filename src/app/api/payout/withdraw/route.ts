@@ -49,18 +49,24 @@ export async function POST() {
     )
   }
 
-  // Load unsettled earning entries not already tagged with an in-flight payout
-  const { data: entries } = await admin
-    .from('ledger_entries')
-    .select('id, amount')
-    .eq('party_type', partyType)
-    .eq('party_id', user.id)
-    .eq('kind', 'earning')
-    .is('settled_at', null)
-    .is('payout_ref', null)
+  const reference = `GC-PAY-${user.id.slice(0, 8).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`
 
-  const total = (entries ?? []).reduce((s: number, e: { amount: number }) => s + e.amount, 0)
+  // Claim the earnings before sending anything, so a second request finds none
+  const { data: claim, error: claimErr } = await admin
+    .rpc('claim_payout', {
+      p_party_type: partyType,
+      p_party_id: user.id,
+      p_reference: reference,
+      p_min: MIN_KOBO,
+    })
+    .single<{ total: number; entry_count: number }>()
 
+  if (claimErr || !claim) {
+    console.error('claim_payout failed:', claimErr?.message)
+    return NextResponse.json({ error: 'Could not start the withdrawal. Please try again.' }, { status: 500 })
+  }
+
+  const total = Number(claim.total)
   if (total < MIN_KOBO) {
     return NextResponse.json(
       { error: total === 0 ? 'No pending earnings to withdraw.' : `Minimum withdrawal is ₦500. You have ₦${(total / 100).toLocaleString('en-NG')} pending.` },
@@ -68,35 +74,27 @@ export async function POST() {
     )
   }
 
-  const reference = `GC-PAY-${user.id.slice(0, 8).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`
-  const ids = (entries ?? []).map((e: { id: string }) => e.id)
-
-  // Call Monnify Single Transfer
-  let result
-  try {
-    result = await singleTransfer({
-      amountKobo:               total,
-      reference,
-      narration:                'GoCart earnings payout',
-      destinationBankCode:      bankCode,
-      destinationAccountNumber: accountNo,
-      destinationAccountName:   accountName,
-    })
-  } catch (err) {
-    console.error('Monnify transfer error:', err)
-    return NextResponse.json({ error: 'Transfer failed. Please try again.' }, { status: 502 })
-  }
+  const result = await singleTransfer({
+    amountKobo:               total,
+    reference,
+    narration:                'GoCart earnings payout',
+    destinationBankCode:      bankCode,
+    destinationAccountNumber: accountNo,
+    destinationAccountName:   accountName,
+  })
 
   if (result.status === 'FAILED') {
-    return NextResponse.json({ error: 'Transfer was declined by the bank. Check your account details.' }, { status: 400 })
+    // Definitely not sent — release the earnings for another try
+    await admin.from('ledger_entries').update({ payout_ref: null }).eq('payout_ref', reference)
+    return NextResponse.json({ error: 'Transfer was declined. Check your account details and try again.' }, { status: 400 })
   }
 
   if (result.status === 'SUCCESS') {
     // Synchronous success — settle immediately and send email
     await admin
       .from('ledger_entries')
-      .update({ settled_at: new Date().toISOString(), payout_ref: reference, note: `Paid via Monnify: ${reference}` })
-      .in('id', ids)
+      .update({ settled_at: new Date().toISOString(), note: `Paid via Monnify: ${reference}` })
+      .eq('payout_ref', reference)
 
     const { data: authUser } = await admin.auth.admin.getUserById(user.id)
     const recipientEmail = authUser?.user?.email ?? ''
@@ -116,20 +114,15 @@ export async function POST() {
       p_payload:           {
         recipient_name: (profile as { full_name?: string } | null)?.full_name ?? '',
         amount:         total,
-        order_count:    ids.length,
+        order_count:    claim.entry_count,
         bank_name:      bankName,
         account_name:   accountName,
         reference,
       },
       p_dedupe_key: `payout:${reference}`,
     }).then(() => null, () => null)
-  } else {
-    // PENDING — tag entries so they can't be double-withdrawn; webhook will settle them
-    await admin
-      .from('ledger_entries')
-      .update({ payout_ref: reference })
-      .in('id', ids)
   }
+  // PENDING: the earnings stay claimed until the disbursement webhook settles or releases them
 
   return NextResponse.json({ ok: true, amount: total, reference, status: result.status })
 }

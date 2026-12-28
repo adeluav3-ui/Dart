@@ -19,7 +19,9 @@ export default async function AdminMoneyPage() {
         profiles (full_name, phone)
       `)
       .is('settled_at', null)
-      .not('party_type', 'eq', 'platform')
+      .is('payout_ref', null) // a Monnify transfer is in progress
+      .eq('kind', 'earning')
+      .in('party_type', ['vendor', 'rider'])
       .order('created_at', { ascending: false }),
     supabase
       .from('ledger_entries')

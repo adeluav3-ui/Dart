@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `Food & Grocery Delivery in ${area.name}, Sagamu`,
     description: `GoCart delivers food from restaurants, groceries from supermarkets and medicines from pharmacies to ${area.name} in Sagamu, Ogun State. Order now.`,
-    alternates: { canonical: `https://gocart.app/delivery/${params.slug}` },
+    alternates: { canonical: `https://www.gocartng.com/delivery/${params.slug}` },
     openGraph: {
       title: `GoCart delivers to ${area.name}, Sagamu`,
       description: `Order food, groceries and pharmacy items delivered to ${area.name} in Sagamu.`,
@@ -68,7 +68,7 @@ export default async function DeliveryAreaPage({ params }: Props) {
     '@context': 'https://schema.org',
     '@type': 'Service',
     name: `GoCart Delivery — ${area.name}`,
-    provider: { '@type': 'Organization', name: 'GoCart', url: 'https://gocart.app' },
+    provider: { '@type': 'Organization', name: 'GoCart', url: 'https://www.gocartng.com' },
     serviceType: 'Local Delivery',
     areaServed: { '@type': 'Place', name: `${area.name}, Sagamu, Ogun State, Nigeria` },
     description: `On-demand delivery of food, groceries and pharmacy items to ${area.name} in Sagamu.`,

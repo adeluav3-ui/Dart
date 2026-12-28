@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient()
 
   const { data: authData } = await admin.auth.admin.getUserById(user.id)
-  const email = authData.user?.email ?? `${user.id.replace(/-/g, '').slice(0, 8)}@wallet.gocart.app`
+  const email = authData.user?.email ?? 'orders@gocartng.com'
 
   const { data: profile } = await supabase
     .from('profiles').select('full_name').eq('id', user.id).single()

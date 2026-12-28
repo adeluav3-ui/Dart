@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     is_verified: true,
     is_open: false,
     avg_prep_mins: avgPrepMins ?? 30,
-    commission_rate: commissionRate ?? 0.10,
+    commission_rate: commissionRate ?? 0.05,
     rating_avg: 0,
     rating_count: 0,
   })

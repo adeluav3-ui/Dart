@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { ORDER_COLUMNS_NO_PIN } from '@/lib/orderColumns'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { haversineMeters, formatDistance } from '@/lib/geo'
 import { redirect } from 'next/navigation'
@@ -13,11 +14,11 @@ export default async function RiderJobPage({ params }: { params: { orderId: stri
 
   const admin = createAdminClient()
 
-  const [{ data: order }, { data: rider }] = await Promise.all([
+  const [{ data: orderRow }, { data: rider }] = await Promise.all([
     supabase
       .from('orders')
       .select(`
-        *,
+        ${ORDER_COLUMNS_NO_PIN},
         order_items(name_snapshot, qty, line_total),
         vendors(id, name, area_id, areas(name, lat, lng))
       `)
@@ -27,7 +28,8 @@ export default async function RiderJobPage({ params }: { params: { orderId: stri
     admin.from('riders').select('lat, lng').eq('id', user.id).single(),
   ])
 
-  if (!order) redirect('/rider/jobs')
+  if (!orderRow) redirect('/rider/jobs')
+  const order = orderRow as any
 
   // Customer name from profiles (admin client bypasses RLS)
   const { data: customerProfile } = await admin

@@ -1,11 +1,11 @@
-﻿import { createClient } from '@/lib/supabase/server'
+﻿import { requireAdminClient } from '@/lib/supabase/requireAdmin'
 import Link from 'next/link'
 import type { Vendor } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminVendorsPage() {
-  const supabase = createClient()
+  const supabase = await requireAdminClient()
   const { data: vendors } = await supabase
     .from('vendors')
     .select('*')

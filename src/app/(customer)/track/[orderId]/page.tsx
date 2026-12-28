@@ -15,13 +15,15 @@ export default async function TrackPage({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/login?redirect=/track/${params.orderId}`)
 
-  const { data: order } = await supabase
+  // Admin client, scoped to the customer: only they may see the delivery PIN
+  const { data: order } = await createAdminClient()
     .from('orders')
     .select(`
       *,
       vendors (name, cover_photo_url)
     `)
     .eq('id', params.orderId)
+    .eq('customer_id', user.id)
     .single()
 
   if (!order) notFound()

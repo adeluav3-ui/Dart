@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
+import { PUBLIC_VENDOR_COLUMNS } from '@/lib/vendorColumns'
 import { HomeClient } from '../HomeClient'
 import type { Vendor, Zone, Area, DeliveryPricingSettings, CoverageArea } from '@/types/database'
 
@@ -20,7 +21,7 @@ export default async function HomePage() {
     supabase.auth.getUser(),
     supabase
       .from('vendors')
-      .select('*, menu_categories(name)')
+      .select(`${PUBLIC_VENDOR_COLUMNS}, menu_categories(name)`)
       .eq('is_verified', true)
       .eq('is_active', true)
       .order('is_open', { ascending: false })

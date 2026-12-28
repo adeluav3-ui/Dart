@@ -94,7 +94,16 @@ export function AdminLiveBoardClient({ initialOrders, riders, availableRiders: i
   }
 
   async function assignRider(orderId: string, riderId: string) {
-    await supabase.from('orders').update({ rider_id: riderId }).eq('id', orderId)
+    const res = await fetch(`/api/orders/${orderId}/assign-rider`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ riderId }),
+    })
+    if (!res.ok) {
+      const json = await res.json().catch(() => ({}))
+      alert(json.error ?? 'Could not assign this rider.')
+      return
+    }
     setOrders(prev => prev.map(o => o.id === orderId ? { ...o, rider_id: riderId } : o))
     setAssigningRider(null)
   }

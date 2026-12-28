@@ -1,11 +1,14 @@
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { MenuManagerClient } from './MenuManagerClient'
 
 export default async function VendorMenuPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: vendor } = await supabase
+  // Admin client: bank columns are hidden from user clients. Scoped by owner_id.
+  const admin = createAdminClient()
+  const { data: vendor } = await admin
     .from('vendors')
     .select('*')
     .eq('owner_id', user!.id)

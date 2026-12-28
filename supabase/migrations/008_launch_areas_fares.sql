@@ -57,13 +57,13 @@ delete from zones where name in (
 );
 
 -- ── 6 launch zones (1 per area) ──────────────────────────────
-insert into zones (name, is_active) values
-  ('OOUTH Main Gate', true),
-  ('OOUTH Back Gate', true),
-  ('Hospital Road',   true),
-  ('Isale-Oko',       true),
-  ('Akarigbo Road',   true),
-  ('Ijoku',           true);
+insert into zones (name, is_active, delivery_fee, rider_pay) values
+  ('OOUTH Main Gate', true, 0, 0),
+  ('OOUTH Back Gate', true, 0, 0),
+  ('Hospital Road',   true, 0, 0),
+  ('Isale-Oko',       true, 0, 0),
+  ('Akarigbo Road',   true, 0, 0),
+  ('Ijoku',           true, 0, 0);
 
 -- ── 6 launch areas ────────────────────────────────────────────
 insert into areas (name, district, zone_id, aliases, status, sort_order, gate_pickup)

@@ -1,11 +1,11 @@
-﻿import { createClient } from '@/lib/supabase/server'
+﻿import { requireAdminClient } from '@/lib/supabase/requireAdmin'
 import { notFound } from 'next/navigation'
 import { VendorDetailClient } from './VendorDetailClient'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminVendorDetailPage({ params }: { params: { vendorId: string } }) {
-  const supabase = createClient()
+  const supabase = await requireAdminClient()
 
   const [{ data: vendor }, { data: categories }, { data: items }, { data: groups }, { data: options }] =
     await Promise.all([

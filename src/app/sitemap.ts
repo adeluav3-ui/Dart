@@ -6,7 +6,7 @@ function toSlug(name: string) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const BASE = 'https://gocart.app'
+  const BASE = 'https://www.gocartng.com'
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: BASE, lastModified: new Date(), changeFrequency: 'weekly', priority: 1.0 },

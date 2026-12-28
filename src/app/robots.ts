@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 
 export default function robots(): MetadataRoute.Robots {
-  const BASE = 'https://gocart.app'
+  const BASE = 'https://www.gocartng.com'
 
   return {
     rules: [

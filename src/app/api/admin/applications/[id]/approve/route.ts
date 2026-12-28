@@ -57,7 +57,7 @@ export async function POST(
       is_verified: false,
       is_open: false,
       avg_prep_mins: 30,
-      commission_rate: 0.10,
+      commission_rate: 0.05,
       rating_avg: 0,
       rating_count: 0,
     })

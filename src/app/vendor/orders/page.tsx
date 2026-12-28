@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { ORDER_COLUMNS_NO_PIN } from '@/lib/orderColumns'
 import { VendorBoardClient } from './VendorBoardClient'
 import type { SetupStep } from './VendorBoardClient'
 
@@ -7,7 +8,9 @@ export default async function VendorOrdersPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: vendor } = await supabase
+  // Admin client: bank columns are hidden from user clients. Scoped by owner_id.
+  const admin = createAdminClient()
+  const { data: vendor } = await admin
     .from('vendors')
     .select('*')
     .eq('owner_id', user!.id)
@@ -21,13 +24,11 @@ export default async function VendorOrdersPage() {
     )
   }
 
-  const admin = createAdminClient()
-
   const [{ data: orders }, { data: items }, { data: hours }, { data: pushSub }] =
     await Promise.all([
       supabase
         .from('orders')
-        .select('*, order_items(*)')
+        .select(`${ORDER_COLUMNS_NO_PIN}, order_items(*)`)
         .eq('vendor_id', vendor.id)
         .in('status', ['paid', 'accepted', 'ready'])
         .order('created_at', { ascending: true }),
@@ -94,7 +95,7 @@ export default async function VendorOrdersPage() {
   return (
     <VendorBoardClient
       vendor={vendor}
-      initialOrders={orders ?? []}
+      initialOrders={(orders ?? []) as any[]}
       setupSteps={setupSteps}
     />
   )

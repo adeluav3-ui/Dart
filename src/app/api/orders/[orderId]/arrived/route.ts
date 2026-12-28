@@ -14,7 +14,7 @@ export async function POST(
 
   const { data: order } = await admin
     .from('orders')
-    .select('id, rider_id, status, is_gate_pickup, gate_arrived_at')
+    .select('id, code, customer_id, rider_id, status, is_gate_pickup, gate_arrived_at')
     .eq('id', params.orderId)
     .single()
 
@@ -40,7 +40,35 @@ export async function POST(
     note: 'Rider arrived at delivery address',
   })
 
-  // TODO: email customer "Your rider has arrived outside — they'll wait 10 minutes"
+  const [{ data: rider }, { data: customer }] = await Promise.all([
+    admin.from('profiles').select('phone').eq('id', user.id).single(),
+    admin.auth.admin.getUserById(order.customer_id),
+  ])
+  const notification = {
+    p_event: 'rider_arrived',
+    p_order_id: order.id,
+    p_recipient_user_id: order.customer_id,
+    p_recipient_role: 'customer',
+    p_title: 'Your rider is outside',
+    p_body: 'Please come and collect your order. Your rider will wait up to 10 minutes.',
+    p_url: `/track/${order.id}`,
+  }
+  await Promise.all([
+    admin.rpc('enqueue_notification', {
+      ...notification,
+      p_channel: 'push',
+      p_dedupe_key: `rider_arrived_push:${order.id}`,
+    }),
+    admin.rpc('enqueue_notification', {
+      ...notification,
+      p_channel: 'email',
+      p_recipient_email: customer.user?.email ?? null,
+      p_email_subject: `Your rider is outside — order ${order.code}`,
+      p_email_template: 'rider_arrived',
+      p_payload: { order_code: order.code, order_id: order.id, rider_phone: rider?.phone ?? '' },
+      p_dedupe_key: `rider_arrived:${order.id}`,
+    }),
+  ])
 
   return NextResponse.json({ ok: true, arrived_at: arrivedAt })
 }

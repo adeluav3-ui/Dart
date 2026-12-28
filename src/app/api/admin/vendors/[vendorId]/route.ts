@@ -56,7 +56,9 @@ export async function DELETE(
 
   // Revert owner's role to customer so they lose vendor dashboard access
   if (vendor.owner_id) {
-    await admin.from('profiles').update({ role: 'customer' }).eq('id', vendor.owner_id)
+    const { data: target } = await admin.from('profiles').select('roles').eq('id', vendor.owner_id).single()
+    const roles = ((target?.roles as string[] | null) ?? ['customer']).filter(r => r !== 'vendor')
+    await admin.from('profiles').update({ roles: roles.length ? roles : ['customer'] }).eq('id', vendor.owner_id)
   }
 
   return NextResponse.json({ ok: true })

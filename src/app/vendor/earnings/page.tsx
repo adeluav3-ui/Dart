@@ -8,15 +8,15 @@ export default async function VendorEarningsPage() {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: vendor } = await supabase
+  // Admin client: bank columns are hidden from user clients. Scoped by owner_id.
+  const admin = createAdminClient()
+  const { data: vendor } = await admin
     .from('vendors')
     .select('id, owner_id, payout_bank, payout_bank_code, payout_account_name, payout_account_no')
     .eq('owner_id', user!.id)
     .single()
 
   if (!vendor) return <p className="p-6 text-ink-2">No vendor account found.</p>
-
-  const admin = createAdminClient()
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)

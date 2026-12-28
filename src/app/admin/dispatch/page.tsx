@@ -1,4 +1,5 @@
 ﻿import { createClient } from '@/lib/supabase/server'
+import { ORDER_COLUMNS_NO_PIN } from '@/lib/orderColumns'
 import { DispatchClient } from './DispatchClient'
 
 export const dynamic = 'force-dynamic'
@@ -9,13 +10,13 @@ export default async function DispatchPage() {
   const [{ data: orders }, { data: riders }] = await Promise.all([
     supabase
       .from('orders')
-      .select('*, vendors(name), order_items(name_snapshot, qty)')
+      .select(`${ORDER_COLUMNS_NO_PIN}, vendors(name), order_items(name_snapshot, qty)`)
       .in('status', ['accepted', 'ready'])
       .order('accepted_at', { ascending: true }),
     supabase
       .from('profiles')
       .select('id, full_name, phone')
-      .eq('role', 'rider'),
+      .contains('roles', ['rider']),
   ])
 
   // Count active jobs per rider
@@ -31,7 +32,7 @@ export default async function DispatchPage() {
 
   return (
     <DispatchClient
-      initialOrders={orders ?? []}
+      initialOrders={(orders ?? []) as any[]}
       riders={(riders ?? []).map(r => ({ ...r, activeJobs: riderLoad[r.id] ?? 0 }))}
     />
   )

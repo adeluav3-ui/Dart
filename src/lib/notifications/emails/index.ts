@@ -1,6 +1,7 @@
 import { renderReceipt } from './receipt'
 import { renderOnTheWay } from './on_the_way'
 import { renderAtGate } from './at_gate'
+import { renderRiderArrived } from './rider_arrived'
 import { renderDelivered } from './delivered'
 import { renderCancelledRefund } from './cancelled_refund'
 import { renderNoShow } from './no_show'
@@ -26,6 +27,7 @@ const renderers: Record<string, Renderer> = {
   vendor_new_order:       renderVendorNewOrder,
   on_the_way:             renderOnTheWay,
   at_gate:                renderAtGate,
+  rider_arrived:          renderRiderArrived,
   delivered:              renderDelivered,
   cancelled_refund:       renderCancelledRefund,
   no_show:                renderNoShow,
