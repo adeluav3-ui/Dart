@@ -3,10 +3,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export async function POST(
-  _req: NextRequest,
-  { params }: { params: { orderId: string } }
-) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
   const admin = createAdminClient()
   const { orderId } = params

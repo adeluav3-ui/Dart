@@ -83,7 +83,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // ── Routes that require any logged-in user ────────────────────────────────
-  const AUTH_REQUIRED = ['/checkout', '/orders', '/account', '/wallet', '/rate/']
+  const AUTH_REQUIRED = ['/checkout', '/orders', '/account', '/wallet', '/rate/', '/track/']
   if (!user && AUTH_REQUIRED.some(p => pathname.startsWith(p))) {
     return loginRedirect()
   }

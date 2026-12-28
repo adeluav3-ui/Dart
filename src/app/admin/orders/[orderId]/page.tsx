@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic'
 
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
-export default async function AdminOrderPage({ params }: { params: { orderId: string } }) {
+export default async function AdminOrderPage(props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   if (!UUID.test(params.orderId)) notFound()
 
   const admin = await requireAdminClient()
@@ -90,7 +91,7 @@ export default async function AdminOrderPage({ params }: { params: { orderId: st
         ))}
       </section>
     </div>
-  )
+  );
 }
 
 function Row({ label, value, phone }: { label: string; value?: string | null; phone?: string | null }) {

@@ -3,13 +3,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { notFound, redirect } from 'next/navigation'
 import { TrackingClient } from './TrackingClient'
 
-export default async function TrackPage({
-  params,
-  searchParams,
-}: {
-  params: { orderId: string }
-  searchParams: { confirm?: string }
-}) {
+export default async function TrackPage(
+  props: {
+    params: Promise<{ orderId: string }>
+    searchParams: Promise<{ confirm?: string }>
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const supabase = createClient()
 
   const { data: { user } } = await supabase.auth.getUser()

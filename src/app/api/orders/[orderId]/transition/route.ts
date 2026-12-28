@@ -3,10 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { OrderStatus } from '@/types/database'
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: { orderId: string } }
-) {
+export async function POST(req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })

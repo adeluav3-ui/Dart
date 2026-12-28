@@ -5,7 +5,8 @@ import { PinDetailClient } from './PinDetailClient'
 
 export const dynamic = 'force-dynamic'
 
-export default async function PinDetailPage({ params }: { params: { id: string } }) {
+export default async function PinDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const admin = createAdminClient()
   const supabase = createClient()
 

@@ -24,6 +24,16 @@ const nextConfig = {
     '/legal/vendor-agreement': ['./content/**/*'],
     '/legal/rider-agreement': ['./content/**/*'],
   },
+  // Fixed redirects belong here, not in pages: redirect() inside a route that has
+  // a loading.tsx can crash the page in Next 15.
+  async redirects() {
+    return [
+      { source: '/admin/orders', destination: '/admin', permanent: false },
+      { source: '/admin/fares', destination: '/admin/prices', permanent: false },
+      { source: '/admin/zones', destination: '/admin/areas', permanent: false },
+      { source: '/rider', destination: '/rider/jobs', permanent: false },
+    ]
+  },
   images: {
     remotePatterns: [
       {

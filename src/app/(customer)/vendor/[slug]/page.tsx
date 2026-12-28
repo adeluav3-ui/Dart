@@ -6,7 +6,8 @@ import type { Vendor, MenuCategory, MenuItem, OptionGroup, Option } from '@/type
 
 export const revalidate = 30
 
-export default async function VendorPage({ params }: { params: { slug: string } }) {
+export default async function VendorPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
 
   const { data: raw } = await supabase

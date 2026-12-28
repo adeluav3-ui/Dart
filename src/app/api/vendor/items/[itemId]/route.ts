@@ -3,10 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { findBannedWord } from '@/lib/bannedWords'
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { itemId: string } }
-) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ itemId: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

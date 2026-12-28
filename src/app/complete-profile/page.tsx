@@ -3,10 +3,11 @@ import { redirect } from 'next/navigation'
 import { CompleteProfileClient } from './CompleteProfileClient'
 
 interface Props {
-  searchParams: { next?: string; name?: string; terms?: string }
+  searchParams: Promise<{ next?: string; name?: string; terms?: string }>
 }
 
-export default async function CompleteProfilePage({ searchParams }: Props) {
+export default async function CompleteProfilePage(props: Props) {
+  const searchParams = await props.searchParams;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 

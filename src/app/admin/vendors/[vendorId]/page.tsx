@@ -4,7 +4,8 @@ import { VendorDetailClient } from './VendorDetailClient'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AdminVendorDetailPage({ params }: { params: { vendorId: string } }) {
+export default async function AdminVendorDetailPage(props: { params: Promise<{ vendorId: string }> }) {
+  const params = await props.params;
   const supabase = await requireAdminClient()
 
   const [{ data: vendor }, { data: categories }, { data: items }, { data: groups }, { data: options }] =

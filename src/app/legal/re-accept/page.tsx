@@ -12,10 +12,11 @@ const SLUG_TO_PATH: Record<string, string> = {
 }
 
 interface Props {
-  searchParams: { slugs?: string; role?: string; next?: string }
+  searchParams: Promise<{ slugs?: string; role?: string; next?: string }>
 }
 
-export default async function ReAcceptPage({ searchParams }: Props) {
+export default async function ReAcceptPage(props: Props) {
+  const searchParams = await props.searchParams;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')

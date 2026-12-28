@@ -4,10 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 
 const WAIT_MINUTES = 10
 
-export async function POST(
-  _req: NextRequest,
-  { params }: { params: { orderId: string } }
-) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

@@ -4,10 +4,11 @@ import { notFound } from 'next/navigation'
 import { ItemFormClient } from '../ItemFormClient'
 
 interface Props {
-  params: { itemId: string }
+  params: Promise<{ itemId: string }>
 }
 
-export default async function EditItemPage({ params }: Props) {
+export default async function EditItemPage(props: Props) {
+  const params = await props.params;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 

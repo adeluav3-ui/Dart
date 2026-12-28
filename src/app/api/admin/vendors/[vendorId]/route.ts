@@ -2,10 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: { vendorId: string } }
-) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ vendorId: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -30,10 +28,8 @@ export async function PATCH(
   return NextResponse.json({ ok: true, vendor: data })
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: { vendorId: string } }
-) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ vendorId: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

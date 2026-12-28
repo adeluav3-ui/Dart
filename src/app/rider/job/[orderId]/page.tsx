@@ -3,11 +3,13 @@ import { ORDER_COLUMNS_NO_PIN } from '@/lib/orderColumns'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { haversineMeters, formatDistance } from '@/lib/geo'
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { RiderJobClient } from './RiderJobClient'
 
 export const dynamic = 'force-dynamic'
 
-export default async function RiderJobPage({ params }: { params: { orderId: string } }) {
+export default async function RiderJobPage(props: { params: Promise<{ orderId: string }> }) {
+  const params = await props.params;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login?redirect=/rider/jobs')
@@ -28,7 +30,14 @@ export default async function RiderJobPage({ params }: { params: { orderId: stri
     admin.from('riders').select('lat, lng').eq('id', user.id).single(),
   ])
 
-  if (!orderRow) redirect('/rider/jobs')
+  if (!orderRow) {
+    return (
+      <div className="p-6 text-center flex flex-col gap-4">
+        <p className="font-bold">This job is no longer assigned to you.</p>
+        <Link href="/rider/jobs" className="text-brand font-bold no-underline">Back to my jobs</Link>
+      </div>
+    )
+  }
   const order = orderRow as any
 
   // Customer name from profiles (admin client bypasses RLS)

@@ -11,11 +11,12 @@ type LedgerWithOrder = LedgerEntry & {
   }) | null
 }
 
-export default async function WalletPage({
-  searchParams,
-}: {
-  searchParams: { topup?: string }
-}) {
+export default async function WalletPage(
+  props: {
+    searchParams: Promise<{ topup?: string }>
+  }
+) {
+  const searchParams = await props.searchParams;
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const topupSuccess = searchParams.topup === '1'

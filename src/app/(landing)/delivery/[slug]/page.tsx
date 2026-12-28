@@ -16,10 +16,10 @@ function createPublicClient() {
 }
 
 function toSlug(name: string) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-type Props = { params: { slug: string } }
+type Props = { params: Promise<{ slug: string }> }
 
 async function getArea(slug: string) {
   const supabase = createPublicClient()
@@ -45,7 +45,8 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const area = await getArea(params.slug)
   if (!area) return {}
 
@@ -60,7 +61,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function DeliveryAreaPage({ params }: Props) {
+export default async function DeliveryAreaPage(props: Props) {
+  const params = await props.params;
   const area = await getArea(params.slug)
   if (!area) notFound()
 
