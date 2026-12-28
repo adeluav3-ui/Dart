@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, Navigation, RotateCcw, ExternalLink, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
@@ -148,9 +149,9 @@ export function PinDetailClient({ initialArea, initialHistory, correctionRate, c
     <div className="max-w-lg mx-auto flex flex-col gap-4 pb-10">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <a href="/admin/areas/pins" aria-label="Back" className="w-10 h-10 flex items-center justify-center rounded-full bg-white border border-line">
+        <Link href="/admin/areas/pins" aria-label="Back" className="w-10 h-10 flex items-center justify-center rounded-full bg-white border border-line">
           <ArrowLeft size={18} />
-        </a>
+        </Link>
         <div>
           <h2 className="font-heading font-bold text-xl leading-tight">{area.name}</h2>
           <span className={`text-[13px] font-semibold ${hasPin ? 'text-brand' : 'text-[#F59E0B]'}`}>
