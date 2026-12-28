@@ -1,22 +1,6 @@
 import type { Metadata, Viewport } from 'next'
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from 'next/font/google'
+import './fonts.css'
 import './globals.css'
-
-const heading = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['700', '800'],
-  variable: '--font-heading',
-  display: 'swap',
-  preload: false,
-})
-
-const body = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-body',
-  display: 'swap',
-  preload: false,
-})
 
 export const metadata: Metadata = {
   title: {
@@ -58,7 +42,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en-NG" className={`${heading.variable} ${body.variable}`} style={{ backgroundColor: '#F6F7F5' }}>
+    <html lang="en-NG" style={{ backgroundColor: '#F6F7F5' }}>
       <body>
         <AuthListener />
         <SplashScreen />
