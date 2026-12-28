@@ -9,7 +9,7 @@ function ensureVapid() {
   const priv = process.env.VAPID_PRIVATE_KEY
   if (!pub || !priv || pub.startsWith('your-')) return
   webpush.setVapidDetails(
-    `mailto:${process.env.ADMIN_EMAIL ?? 'adeluav3@gmail.com'}`,
+    `mailto:${process.env.ADMIN_EMAIL ?? 'support@gocartng.com'}`,
     pub,
     priv
   )

@@ -1,7 +1,9 @@
 import { Resend } from 'resend'
 import { formatMoney, formatTime } from '@/lib/format'
 
-const resend = new Resend(process.env.RESEND_API_KEY!)
+// Created on first use so that builds don't need the key
+let client: Resend | null = null
+const getResend = () => (client ??= new Resend(process.env.RESEND_API_KEY!))
 const FROM = process.env.EMAIL_FROM ?? 'GoCart <orders@gocartng.com>'
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -46,7 +48,7 @@ export async function sendOrderPaidEmail({
     `<tr style="border-top:1px solid #E6E8EB"><td style="padding:6px 0 0;font-weight:700;font-size:14px">Total paid</td><td style="padding:6px 0 0;text-align:right;font-weight:700;font-size:14px">${formatMoney(total)}</td></tr>`,
   ].join('')
 
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to,
     subject: `Order ${orderCode} confirmed — your code is ${deliveryPin}`,
@@ -72,7 +74,7 @@ export async function sendRiderAssignedEmail({
   riderName: string
   riderPhone: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to,
     subject: `Rider on the way — order ${orderCode}`,
@@ -94,7 +96,7 @@ export async function sendOrderPickedUpEmail({
   orderCode: string
   deliveryPin: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to,
     subject: `Rider is on the way — order ${orderCode}`,
@@ -117,7 +119,7 @@ export async function sendOrderDeliveredEmail({
   orderCode: string
   orderId: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to,
     subject: `Order ${orderCode} delivered — how was it?`,
@@ -138,7 +140,7 @@ export async function sendRefundEmail({
   orderCode: string
   amount: number
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to,
     subject: `Refund for order ${orderCode}`,
@@ -163,7 +165,7 @@ export async function sendAdminVendorUnresponsiveEmail({
   orderCode: string
   vendorPhone: string | null
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: ADMIN_EMAIL,
     subject: `⚠️ Vendor hasn't responded — ${orderCode}`,
@@ -182,7 +184,7 @@ export async function sendAdminNoRiderEmail({
   vendorName: string
   orderCode: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: ADMIN_EMAIL,
     subject: `⚠️ No rider available — ${orderCode}`,
@@ -200,7 +202,7 @@ export async function sendAdminVendorReviewEmail({
   vendorName: string
   vendorId: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: ADMIN_EMAIL,
     subject: `New vendor ready for review — ${vendorName}`,
@@ -222,7 +224,7 @@ export async function sendAdminItemReviewEmail({
   itemName: string
   vendorId: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: ADMIN_EMAIL,
     subject: `Menu item submitted for review — ${itemName}`,
@@ -249,7 +251,7 @@ export async function sendAdminApplicationEmail({
     .map(([k, v]) => `<tr><td style="padding:4px 8px;color:#5B6168;font-size:13px">${k.replace(/_/g, ' ')}</td><td style="padding:4px 8px;font-size:13px">${String(v)}</td></tr>`)
     .join('')
 
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: ADMIN_EMAIL,
     subject: `New ${kindLabel} application — ${applicantName}`,
@@ -269,7 +271,7 @@ export async function sendVendorApprovedEmail({
   to: string
   name: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to,
     subject: 'Your GoCart vendor application was approved!',
@@ -289,7 +291,7 @@ export async function sendRiderApprovedEmail({
   to: string
   name: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to,
     subject: 'Your GoCart rider application was approved!',
@@ -311,7 +313,7 @@ export async function sendAdminNoRiderAssignedEmail({
   orderCode: string
   acceptedAt: string
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: ADMIN_EMAIL,
     subject: `⚠️ No rider assigned 10 min after acceptance — ${orderCode}`,

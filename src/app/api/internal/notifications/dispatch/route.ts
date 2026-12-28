@@ -1,25 +1,26 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import webpush from 'web-push'
-import { createClient } from '@supabase/supabase-js'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { renderTemplate } from '@/lib/notifications/emails'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
-// ── Supabase admin client (service role) ─────────────────────────────────────
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { persistSession: false } }
-)
+// ── Clients, created on first request so that builds don't need the secrets ───
+let supabaseAdmin: ReturnType<typeof createAdminClient>
+let ready = false
 
-// ── VAPID ─────────────────────────────────────────────────────────────────────
-webpush.setVapidDetails(
-  `mailto:${process.env.ADMIN_EMAIL ?? 'support@gocartng.com'}`,
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
-  process.env.VAPID_PRIVATE_KEY!,
-)
+function init() {
+  if (ready) return
+  supabaseAdmin = createAdminClient()
+  webpush.setVapidDetails(
+    `mailto:${process.env.ADMIN_EMAIL ?? 'support@gocartng.com'}`,
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
+    process.env.VAPID_PRIVATE_KEY!,
+  )
+  ready = true
+}
 
 // ── Resend (email) ────────────────────────────────────────────────────────────
 const RESEND_API_KEY = process.env.RESEND_API_KEY ?? ''
@@ -267,6 +268,8 @@ export async function POST(req: NextRequest) {
   if (!expected || secret !== expected) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   }
+
+  init()
 
   // Single notification (immediate dispatch from enqueue_notification)
   // No send_after filter here — the caller decides when to dispatch
