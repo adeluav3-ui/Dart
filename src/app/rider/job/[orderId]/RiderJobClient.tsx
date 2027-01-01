@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Phone, Map, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import { useLiveRefresh } from '@/lib/useLiveRefresh'
 import { createClient } from '@/lib/supabase/client'
 import { formatMoney, formatTime } from '@/lib/format'
 
@@ -144,6 +145,7 @@ export function RiderJobClient({
   order: initialOrder, vendorName, vendorAreaName, vendorDistance, customerName, orderItems,
 }: Props) {
   const router = useRouter()
+  useLiveRefresh() // shows "no longer assigned" if the shop changes rider
   const supabaseRef = useRef(createClient())
 
   const [order, setOrder] = useState(initialOrder)

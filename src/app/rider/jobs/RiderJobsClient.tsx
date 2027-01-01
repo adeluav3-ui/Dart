@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { formatMoney, formatTime } from '@/lib/format'
 import { formatLocationAge, STALE_MS } from '@/lib/geo'
+import { useLiveRefresh } from '@/lib/useLiveRefresh'
 import { RiderBottomNav } from '@/components/rider/RiderBottomNav'
 
 interface JobOrder {
@@ -48,6 +49,17 @@ export function RiderJobsClient({
 
   const supabaseRef = useRef(supabase)
 
+  useLiveRefresh()
+  useEffect(() => { setJobs(initialJobs) }, [initialJobs])
+
+  // Buzz when a job the rider hasn't seen yet turns up
+  const seenJobs = useRef(new Set(initialJobs.map(j => j.id)))
+  useEffect(() => {
+    const fresh = jobs.filter(j => !seenJobs.current.has(j.id))
+    fresh.forEach(j => seenJobs.current.add(j.id))
+    if (fresh.length > 0) navigator.vibrate?.([200, 100, 200])
+  }, [jobs])
+
   const isStale = available && locUpdatedAt &&
     (Date.now() - new Date(locUpdatedAt).getTime()) > STALE_MS
 
@@ -66,10 +78,10 @@ export function RiderJobsClient({
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders', filter: `rider_id=eq.${riderId}` },
         payload => {
-          if (payload.eventType === 'INSERT') {
-            setJobs(prev => [...prev, payload.new as JobOrder])
-            navigator.vibrate?.([200, 100, 200])
-          } else if (payload.eventType === 'UPDATE') {
+          // A newly assigned job arrives as an UPDATE without the shop's name,
+          // so load it from the server
+          router.refresh()
+          if (payload.eventType === 'UPDATE') {
             const u = payload.new as JobOrder
             if (!['accepted', 'ready', 'picked_up'].includes(u.status)) {
               setJobs(prev => prev.filter(j => j.id !== u.id))
@@ -81,7 +93,7 @@ export function RiderJobsClient({
       )
       .subscribe()
     return () => { client.removeChannel(channel) }
-  }, [riderId])
+  }, [riderId, router])
 
   // Background location refresh every 2 min while available
   useEffect(() => {

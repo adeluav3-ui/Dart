@@ -68,18 +68,20 @@ export async function sendRiderAssignedEmail({
   orderCode,
   riderName,
   riderPhone,
+  isChange = false,
 }: {
   to: string
   orderCode: string
   riderName: string
   riderPhone: string
+  isChange?: boolean
 }) {
   await getResend().emails.send({
     from: FROM,
     to,
-    subject: `Your rider for order ${orderCode}`,
+    subject: `Your ${isChange ? 'new ' : ''}rider for order ${orderCode}`,
     html: html(`
-      <h2>You have a rider</h2>
+      <h2>${isChange ? 'Your rider has changed' : 'You have a rider'}</h2>
       <p>Order <strong>${orderCode}</strong></p>
       <p><strong>${riderName}</strong> will deliver your order. We'll email you again when it has been picked up.</p>
       <p>If you need to reach them: <a href="tel:${riderPhone}">${riderPhone}</a></p>

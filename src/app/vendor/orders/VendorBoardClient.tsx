@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useLiveRefresh } from '@/lib/useLiveRefresh'
 import { createClient } from '@/lib/supabase/client'
 import { formatMoney } from '@/lib/format'
 import { VendorNav } from '@/components/vendor/VendorNav'
@@ -66,10 +67,14 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
   const [loadingRiders, setLoadingRiders] = useState(false)
   const [confirmAssign, setConfirmAssign] = useState<ConfirmAssign | null>(null)
   const [assigning, setAssigning] = useState(false)
+  const [changingRider, setChangingRider] = useState<string | null>(null) // order id
   const [riderError, setRiderError] = useState<{ orderId: string; message: string } | null>(null)
 
   const router = useRouter()
   const supabase = createClient()
+  useLiveRefresh()
+  useEffect(() => { setOrders(initialOrders) }, [initialOrders])
+
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const prevNewCount = useRef(initialOrders.filter(o => o.status === 'paid').length)
   const pushSubRef = useRef<PushSubscription | null>(null)
@@ -109,9 +114,10 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders', filter: `vendor_id=eq.${vendor.id}` },
         payload => {
-          if (payload.eventType === 'INSERT') {
-            setOrders(prev => [...prev, payload.new as OrderWithItems])
-          } else if (payload.eventType === 'UPDATE') {
+          // Live events carry the order without its items, so new orders are
+          // loaded from the server; known ones are updated straight away
+          router.refresh()
+          if (payload.eventType === 'UPDATE') {
             setOrders(prev =>
               prev.map(o => (o.id === payload.new.id ? { ...o, ...payload.new } : o))
             )
@@ -194,6 +200,7 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
           o.id === confirmAssign.orderId ? { ...o, rider_id: confirmAssign.riderId } : o
         ))
         setAvailableRiders(null)
+        setChangingRider(null)
       } else {
         const json = await res.json().catch(() => ({}))
         setRiderError({
@@ -511,10 +518,10 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
 
             {(tab === 'accepted' || tab === 'ready') && (
               <>
-                {!order.rider_id ? (
+                {!order.rider_id || changingRider === order.id ? (
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[13px] font-bold text-ink-2">Assign a rider — call first, then tap Assign</span>
+                      <span className="text-[13px] font-bold text-ink-2">{order.rider_id ? 'Change rider' : 'Assign a rider'} — call first, then tap Assign</span>
                       {availableRiders !== null && (
                         <button
                           type="button"
@@ -540,12 +547,12 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
                       >
                         {loadingRiders ? 'Finding riders…' : 'Find riders'}
                       </button>
-                    ) : availableRiders.length === 0 ? (
-                      <p className="text-[13px] text-ink-2 text-center py-2">No riders on GoCart yet</p>
+                    ) : !availableRiders.some(r => r.id !== order.rider_id) ? (
+                      <p className="text-[13px] text-ink-2 text-center py-2">{order.rider_id ? 'No other riders' : 'No riders on GoCart yet'}</p>
                     ) : (
                       (() => {
-                        const fresh = availableRiders.filter(r => r.locationFresh)
-                        const stale = availableRiders.filter(r => !r.locationFresh)
+                        const fresh = availableRiders.filter(r => r.locationFresh && r.id !== order.rider_id)
+                        const stale = availableRiders.filter(r => !r.locationFresh && r.id !== order.rider_id)
                         const RiderRow = (r: AvailableRider) => (
                           <div key={r.id} className="flex items-start gap-2 py-2 border-b border-line last:border-0">
                             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -623,9 +630,27 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
                     >
                       No rider available
                     </button>
+                    {order.rider_id && (
+                      <button
+                        type="button"
+                        onClick={() => { setChangingRider(null); setRiderError(null) }}
+                        className="h-btn-sm rounded-xl border border-line text-ink text-sm font-bold bg-white"
+                      >
+                        Keep current rider
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <span className="text-[13px] text-brand font-semibold">Rider assigned ✓</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] text-brand font-semibold">Rider assigned ✓</span>
+                    <button
+                      type="button"
+                      onClick={() => { setChangingRider(order.id); loadAvailableRiders(order.id) }}
+                      className="h-9 px-3 rounded-xl border border-line bg-white text-[13px] font-bold text-ink"
+                    >
+                      Change rider
+                    </button>
+                  </div>
                 )}
 
                 {tab === 'accepted' && (

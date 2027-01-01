@@ -18,7 +18,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
   // Verify caller is the vendor owner or admin
   const { data: order } = await admin
     .from('orders')
-    .select('id, code, customer_id, status, vendors(owner_id, area_id, zone_id)')
+    .select('id, code, customer_id, rider_id, status, vendors(owner_id, area_id, zone_id)')
     .eq('id', params.orderId)
     .single()
 
@@ -35,7 +35,12 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
   const isAdmin = profile?.roles?.includes('admin') ?? false
   if (!isVendor && !isAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
 
-  // Verify rider is available and get their location
+  if (order.rider_id === riderId) {
+    return NextResponse.json({ error: 'This rider already has the order' }, { status: 400 })
+  }
+  const isChange = order.rider_id != null
+
+  // Verify rider is active and get their location
   const { data: rider } = await admin
     .from('riders')
     .select('id, is_active, lat, lng, location_updated_at')
@@ -70,21 +75,24 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
   }
 
   // Assign rider with distance snapshot
-  const { error: assignErr } = await admin.from('orders').update({
+  const { data: assigned, error: assignErr } = await admin.from('orders').update({
     rider_id: riderId,
     pickup_lat: pickupLat,
     pickup_lng: pickupLng,
     pickup_distance_m: pickupDistanceM,
     rider_assigned_at: new Date().toISOString(),
-  }).eq('id', order.id).in('status', ['accepted', 'ready'])
+  }).eq('id', order.id).in('status', ['accepted', 'ready']).select('id')
   if (assignErr) return NextResponse.json({ error: assignErr.message }, { status: 500 })
+  if (!assigned?.length) {
+    return NextResponse.json({ error: 'This order has already been picked up or closed' }, { status: 409 })
+  }
 
   await admin.from('order_events').insert({
     order_id: order.id,
     from_status: order.status,
     to_status: order.status,
     actor_id: user.id,
-    note: `Rider assigned${pickupDistanceM != null ? ` — ${pickupDistanceM} m from vendor` : ''}`,
+    note: `Rider ${isChange ? 'changed' : 'assigned'}${pickupDistanceM != null ? ` — ${pickupDistanceM} m from vendor` : ''}`,
   })
 
   // Email customer who the rider is. The "on the way" email goes out at pickup.
@@ -100,6 +108,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
       orderCode: order.code,
       riderName: riderProfile.full_name ?? 'Your rider',
       riderPhone: riderProfile.phone ?? '',
+      isChange,
     }).catch(() => {})
   }
 
