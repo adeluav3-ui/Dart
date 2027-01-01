@@ -26,6 +26,7 @@ interface AvailableRider {
   distanceLabel: string
   locationAgeLabel: string
   locationFresh: boolean
+  isOnline: boolean
   hasOrderFromVendor: boolean
 }
 
@@ -65,6 +66,7 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
   const [loadingRiders, setLoadingRiders] = useState(false)
   const [confirmAssign, setConfirmAssign] = useState<ConfirmAssign | null>(null)
   const [assigning, setAssigning] = useState(false)
+  const [riderError, setRiderError] = useState<{ orderId: string; message: string } | null>(null)
 
   const router = useRouter()
   const supabase = createClient()
@@ -163,27 +165,47 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
     }
   }
 
-  async function loadAvailableRiders() {
+  async function loadAvailableRiders(orderId: string) {
     setLoadingRiders(true)
-    const res = await fetch(`/api/vendor/available-riders?vendorId=${vendor.id}`)
-    const json = await res.json().catch(() => ({ riders: [] }))
-    setAvailableRiders(json.riders ?? [])
+    setRiderError(null)
+    try {
+      const res = await fetch(`/api/vendor/available-riders?vendorId=${vendor.id}`)
+      if (!res.ok) throw new Error()
+      const json = await res.json()
+      setAvailableRiders(json.riders ?? [])
+    } catch {
+      setRiderError({ orderId, message: 'Could not load riders. Check your connection and try again.' })
+    }
     setLoadingRiders(false)
   }
 
   async function doAssignRider() {
     if (!confirmAssign) return
     setAssigning(true)
-    const res = await fetch(`/api/orders/${confirmAssign.orderId}/assign-rider`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ riderId: confirmAssign.riderId }),
-    })
-    if (res.ok) {
-      setOrders(prev => prev.map(o =>
-        o.id === confirmAssign.orderId ? { ...o, rider_id: confirmAssign.riderId } : o
-      ))
-      setAvailableRiders(null)
+    setRiderError(null)
+    try {
+      const res = await fetch(`/api/orders/${confirmAssign.orderId}/assign-rider`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ riderId: confirmAssign.riderId }),
+      })
+      if (res.ok) {
+        setOrders(prev => prev.map(o =>
+          o.id === confirmAssign.orderId ? { ...o, rider_id: confirmAssign.riderId } : o
+        ))
+        setAvailableRiders(null)
+      } else {
+        const json = await res.json().catch(() => ({}))
+        setRiderError({
+          orderId: confirmAssign.orderId,
+          message: `${confirmAssign.riderName} was not assigned. ${json.error ?? 'Please try again.'}`,
+        })
+      }
+    } catch {
+      setRiderError({
+        orderId: confirmAssign.orderId,
+        message: `${confirmAssign.riderName} was not assigned. Check your connection and try again.`,
+      })
     }
     setAssigning(false)
     setConfirmAssign(null)
@@ -487,7 +509,7 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
               </>
             )}
 
-            {tab === 'accepted' && (
+            {(tab === 'accepted' || tab === 'ready') && (
               <>
                 {!order.rider_id ? (
                   <div className="flex flex-col gap-2">
@@ -496,7 +518,7 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
                       {availableRiders !== null && (
                         <button
                           type="button"
-                          onClick={loadAvailableRiders}
+                          onClick={() => loadAvailableRiders(order.id)}
                           disabled={loadingRiders}
                           className="text-[12px] text-brand font-semibold"
                         >
@@ -505,17 +527,21 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
                       )}
                     </div>
 
+                    {riderError?.orderId === order.id && (
+                      <p role="alert" className="text-[13px] font-semibold text-danger">{riderError.message}</p>
+                    )}
+
                     {availableRiders === null ? (
                       <button
                         type="button"
-                        onClick={loadAvailableRiders}
+                        onClick={() => loadAvailableRiders(order.id)}
                         disabled={loadingRiders}
                         className="h-10 rounded-xl bg-brand-tint text-brand-ink text-sm font-bold border-0 disabled:opacity-50"
                       >
-                        {loadingRiders ? 'Finding riders…' : 'Find available riders'}
+                        {loadingRiders ? 'Finding riders…' : 'Find riders'}
                       </button>
                     ) : availableRiders.length === 0 ? (
-                      <p className="text-[13px] text-ink-2 text-center py-2">No riders available right now</p>
+                      <p className="text-[13px] text-ink-2 text-center py-2">No riders on GoCart yet</p>
                     ) : (
                       (() => {
                         const fresh = availableRiders.filter(r => r.locationFresh)
@@ -525,6 +551,11 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
                             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-sm font-bold">{r.name}</span>
+                                {!r.isOnline && (
+                                  <span className="text-[10px] font-bold bg-surface text-ink-2 px-1.5 py-0.5 rounded-md">
+                                    Offline
+                                  </span>
+                                )}
                                 {r.hasOrderFromVendor && (
                                   <span className="text-[10px] font-bold bg-brand-tint text-brand-ink px-1.5 py-0.5 rounded-md">
                                     Has order from you
@@ -597,14 +628,16 @@ export function VendorBoardClient({ vendor, initialOrders, setupSteps }: Props) 
                   <span className="text-[13px] text-brand font-semibold">Rider assigned ✓</span>
                 )}
 
-                <button
-                  type="button"
-                  disabled={loading === order.id}
-                  onClick={() => transition(order.id, 'ready')}
-                  className="h-btn-sm rounded-xl border-0 bg-brand-tint text-brand-ink font-body text-sm font-bold disabled:opacity-50"
-                >
-                  Mark ready
-                </button>
+                {tab === 'accepted' && (
+                  <button
+                    type="button"
+                    disabled={loading === order.id}
+                    onClick={() => transition(order.id, 'ready')}
+                    className="h-btn-sm rounded-xl border-0 bg-brand-tint text-brand-ink font-body text-sm font-bold disabled:opacity-50"
+                  >
+                    Mark ready
+                  </button>
+                )}
               </>
             )}
 

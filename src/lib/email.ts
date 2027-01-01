@@ -77,11 +77,11 @@ export async function sendRiderAssignedEmail({
   await getResend().emails.send({
     from: FROM,
     to,
-    subject: `Rider on the way — order ${orderCode}`,
+    subject: `Your rider for order ${orderCode}`,
     html: html(`
-      <h2>Your rider is on the way</h2>
+      <h2>You have a rider</h2>
       <p>Order <strong>${orderCode}</strong></p>
-      <p><strong>${riderName}</strong> has picked up your order and is heading to you.</p>
+      <p><strong>${riderName}</strong> will deliver your order. We'll email you again when it has been picked up.</p>
       <p>If you need to reach them: <a href="tel:${riderPhone}">${riderPhone}</a></p>
     `),
   })

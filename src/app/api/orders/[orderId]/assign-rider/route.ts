@@ -38,14 +38,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
   // Verify rider is available and get their location
   const { data: rider } = await admin
     .from('riders')
-    .select('id, is_active, is_available, lat, lng, location_updated_at')
+    .select('id, is_active, lat, lng, location_updated_at')
     .eq('id', riderId)
     .single()
 
   if (!rider) return NextResponse.json({ error: 'Rider not found' }, { status: 404 })
-  if (!rider.is_active) return NextResponse.json({ error: 'Rider account is not active' }, { status: 400 })
-  // Admins can phone a rider who hasn't marked themselves available
-  if (!rider.is_available && !isAdmin) return NextResponse.json({ error: 'Rider is not available' }, { status: 400 })
+  if (!rider.is_active) return NextResponse.json({ error: 'This rider is suspended. Choose another rider.' }, { status: 400 })
+  // Being offline is not a blocker: shops phone the rider before assigning
 
   // Compute pickup distance from vendor's area
   let vendorLat: number | null = null
@@ -88,7 +87,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ orderId:
     note: `Rider assigned${pickupDistanceM != null ? ` — ${pickupDistanceM} m from vendor` : ''}`,
   })
 
-  // Email customer: rider is on the way
+  // Email customer who the rider is. The "on the way" email goes out at pickup.
   const [{ data: riderProfile }, { data: customerAuth }] = await Promise.all([
     admin.from('profiles').select('full_name, phone').eq('id', riderId).single(),
     admin.auth.admin.getUserById(order.customer_id),

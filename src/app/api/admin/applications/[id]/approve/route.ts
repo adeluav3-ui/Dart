@@ -64,13 +64,15 @@ export async function POST(_req: NextRequest, props: { params: Promise<{ id: str
     }
   }
 
-  // If rider — create rider record
+  // If rider — create rider record, active straight away: approval is the check.
+  // Admins can still suspend a rider from the Riders page.
   if (app.kind === 'rider') {
-    await admin.from('riders').upsert({
+    const { error: riderErr } = await admin.from('riders').upsert({
       id: app.user_id,
-      is_active: false,
+      is_active: true,
       is_available: false,
-    }, { onConflict: 'id', ignoreDuplicates: true })
+    }, { onConflict: 'id' })
+    if (riderErr) return NextResponse.json({ error: riderErr.message }, { status: 500 })
   }
 
   // Mark application approved

@@ -116,6 +116,7 @@ export async function GET(req: NextRequest) {
       distanceLabel,
       locationAgeLabel: r.location_updated_at ? formatLocationAge(r.location_updated_at) : 'Location unknown',
       locationFresh,
+      isOnline: r.is_available,
       hasOrderFromVendor: vendorActiveRiderIds.has(r.id),
     }
   })
